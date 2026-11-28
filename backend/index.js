@@ -1,4 +1,3 @@
-
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -64,7 +63,7 @@ app.use(
   cors({
     origin: process.env.CLIENT_URL,
     credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], // CHANGED: added "OPTIONS"
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
@@ -125,6 +124,11 @@ app.use(
 // API routes
 // ===============================
 
+// ADDED: root route
+app.get("/", (req, res) => {
+  res.json({ message: "BlogSphere API is running" });
+});
+
 app.get("/api/health", (req, res) => {
   const databaseReady = mongoose.connection.readyState === 1;
 
@@ -142,6 +146,11 @@ app.use("/api/upload", uploadRoutes);
 app.use("/api/follow", followRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/notifications", notificationRoutes);
+
+// ADDED: 404 handler for unknown routes
+app.use((req, res) => {
+  res.status(404).json({ message: "Route not found" });
+});
 
 // ===============================
 // Error handler
