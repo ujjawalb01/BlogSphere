@@ -17,6 +17,7 @@
     "jsonwebtoken": "^9.0.0",
     "mongoose": "^7.3.0",
     "multer": "^1.4.5-lts.1",
+    "node-appwrite": "^17.2.0",
     "nodemailer": "^7.0.13",
     "socket.io": "^4.8.3"
   },

@@ -1,36 +1,7 @@
 import multer from "multer";
-import path from "path";
-import fs from "fs";
-import { fileURLToPath } from "url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Same location as the original CommonJS version
-const uploadDir = path.join(__dirname, "..", "uploads");
-
-// Create uploads directory if it doesn't exist
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, {
-    recursive: true
-  });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-
-  filename: (req, file, cb) => {
-    const uniqueName =
-      Date.now() +
-      "-" +
-      Math.round(Math.random() * 1e9) +
-      path.extname(file.originalname);
-
-    cb(null, uniqueName);
-  }
-});
+// Keep files in memory so the upload controller can send their buffers to Appwrite.
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   if (/image|video/.test(file.mimetype)) {
