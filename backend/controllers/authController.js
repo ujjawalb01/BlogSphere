@@ -44,7 +44,7 @@ const sendEmailFailure = (res, error, accountCreated = false) => {
   return res.status(503).json({
     message: missingConfig
       ? "The server email service is not configured. Add EMAIL_USER and EMAIL_PASS, then send the code again."
-      : "The verification email could not be sent. Check the server email settings and try again.",
+      : "The verification email could not be sent. Check the server email settings, then send the code again.",
     ...(accountCreated ? { accountCreated: true } : {}),
   });
 };

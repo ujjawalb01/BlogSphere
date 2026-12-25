@@ -10,7 +10,23 @@ const getTransporter = () => {
   }
 
   if (!transporter) {
-    transporter = nodemailer.createTransport({
+    const host = process.env.SMTP_HOST;
+    const port = Number(process.env.SMTP_PORT || (host ? 587 : 465));
+    const secure = process.env.SMTP_SECURE
+      ? process.env.SMTP_SECURE === "true"
+      : port === 465;
+
+    transporter = nodemailer.createTransport(host ? {
+      host,
+      port,
+      secure,
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    } : {
+      // Keep Gmail as the default for existing deployments. Other providers
+      // can use SMTP_HOST/SMTP_PORT/SMTP_SECURE without code changes.
       service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,
@@ -77,6 +93,12 @@ export const sendOTPEmail = async (email, otp, purpose) => {
     });
   } catch (cause) {
     if (cause.code === "EMAIL_CONFIG_MISSING") throw cause;
+    console.error("OTP email provider error:", {
+      code: cause.code,
+      responseCode: cause.responseCode,
+      command: cause.command,
+      message: cause.message,
+    });
     const error = new Error("Email delivery failed");
     error.code = "EMAIL_DELIVERY_FAILED";
     error.cause = cause;
