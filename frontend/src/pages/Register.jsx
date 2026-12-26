@@ -8,7 +8,6 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [otpStep, setOtpStep] = useState(false);
-  const [emailDeliveryFailed, setEmailDeliveryFailed] = useState(false);
   const [otp, setOtp] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
   const navigate = useNavigate();
@@ -29,11 +28,6 @@ export default function Register() {
       setOtpStep(true);
       setResendSeconds(30);
     } catch (err) {
-      if (err.response?.data?.accountCreated) {
-        setOtpStep(true);
-        setResendSeconds(0);
-        setEmailDeliveryFailed(true);
-      }
       setErrorMsg(err.response?.data?.message || "Registration failed. Please try again.");
     } finally {
       setLoading(false);
@@ -79,9 +73,7 @@ export default function Register() {
               }
             }} className="space-y-4">
               <p className="text-xs text-[var(--ink-secondary)]">
-                {emailDeliveryFailed
-                  ? <>The account was created, but the code was not delivered. Fix the email service or try sending it again to <span className="font-semibold text-[var(--ink)]">{form.email}</span>.</>
-                  : <>Enter the 6-digit verification code sent to <span className="font-semibold text-[var(--ink)]">{form.email}</span>.</>}
+                <>Enter the 6-digit verification code sent to <span className="font-semibold text-[var(--ink)]">{form.email}</span>. Your account will be created after verification.</>
               </p>
               <div>
                 <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">Verification Code</label>
@@ -96,9 +88,13 @@ export default function Register() {
                 try {
                   await API.post("/auth/resend-otp", { email: form.email, purpose: "register" });
                   setResendSeconds(30);
-                  setEmailDeliveryFailed(false);
                 } catch (err) {
                   setErrorMsg(err.response?.data?.message || "Could not resend the code. Please try again.");
+                  if (err.response?.status === 503) {
+                    setOtpStep(false);
+                    setOtp("");
+                    setResendSeconds(0);
+                  }
                 } finally {
                   setLoading(false);
                 }

@@ -15,6 +15,13 @@ const otpChallengeSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Registration details remain pending here until the email OTP is verified.
+    registrationData: {
+      name: { type: String, trim: true },
+      username: { type: String, lowercase: true, trim: true },
+      passwordHash: { type: String },
+    },
+
     otpHash: {
       type: String,
       required: true,

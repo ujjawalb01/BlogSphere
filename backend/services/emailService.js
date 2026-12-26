@@ -1,46 +1,19 @@
-import nodemailer from "nodemailer";
-
-let transporter;
-
-const getTransporter = () => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+const getEmailConfig = () => {
+  if (!process.env.BREVO_API_KEY || !process.env.SENDER_EMAIL) {
     const error = new Error("Email delivery is not configured");
     error.code = "EMAIL_CONFIG_MISSING";
     throw error;
   }
 
-  if (!transporter) {
-    const host = process.env.SMTP_HOST;
-    const port = Number(process.env.SMTP_PORT || (host ? 587 : 465));
-    const secure = process.env.SMTP_SECURE
-      ? process.env.SMTP_SECURE === "true"
-      : port === 465;
-
-    transporter = nodemailer.createTransport(host ? {
-      host,
-      port,
-      secure,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    } : {
-      // Keep Gmail as the default for existing deployments. Other providers
-      // can use SMTP_HOST/SMTP_PORT/SMTP_SECURE without code changes.
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-  }
-
-  return transporter;
+  return {
+    apiKey: process.env.BREVO_API_KEY,
+    senderEmail: process.env.SENDER_EMAIL,
+  };
 };
 
 export const verifyEmailConnection = async () => {
-  await getTransporter().verify();
-  console.log("Email service connected successfully.");
+  getEmailConfig();
+  console.log("Email service configured successfully.");
 };
 
 export const sendOTPEmail = async (email, otp, purpose) => {
@@ -63,14 +36,20 @@ export const sendOTPEmail = async (email, otp, purpose) => {
     : "Reset your password";
 
   try {
-    await getTransporter().sendMail({
-      from: `"BlogSphere" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject,
-
-      text: `Your BlogSphere verification code is ${otp}. It expires in 5 minutes. Do not share it with anyone.`,
-
-      html: `
+    const { apiKey, senderEmail } = getEmailConfig();
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "api-key": apiKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { email: senderEmail, name: "BlogSphere" },
+        to: [{ email }],
+        subject,
+        textContent: `Your BlogSphere verification code is ${otp}. It expires in 5 minutes. Do not share it with anyone.`,
+        htmlContent: `
       <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:30px;">
         <h2>${heading}</h2>
 
@@ -90,15 +69,30 @@ export const sendOTPEmail = async (email, otp, purpose) => {
         </p>
       </div>
       `,
+      }),
+      signal: AbortSignal.timeout(10_000),
     });
+
+    if (!response.ok) {
+      const errorBody = (await response.text())
+        .replaceAll(otp, "[REDACTED]")
+        .replaceAll(apiKey, "[REDACTED]");
+      console.error("OTP email provider error:", {
+        status: response.status,
+        body: errorBody,
+      });
+      const error = new Error("Email delivery failed");
+      error.code = "EMAIL_DELIVERY_FAILED";
+      throw error;
+    }
   } catch (cause) {
     if (cause.code === "EMAIL_CONFIG_MISSING") throw cause;
-    console.error("OTP email provider error:", {
-      code: cause.code,
-      responseCode: cause.responseCode,
-      command: cause.command,
-      message: cause.message,
-    });
+    if (cause.code !== "EMAIL_DELIVERY_FAILED") {
+      console.error("OTP email provider error:", {
+        status: cause.status,
+        body: cause.message,
+      });
+    }
     const error = new Error("Email delivery failed");
     error.code = "EMAIL_DELIVERY_FAILED";
     error.cause = cause;

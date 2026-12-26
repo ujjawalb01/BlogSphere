@@ -15,7 +15,7 @@ import {
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_RESEND_DELAY_MS = 30 * 1000;
 
-const issueOTP = async (email, purpose) => {
+const issueOTP = async (email, purpose, registrationData) => {
   const otp = generateOTP();
   const now = Date.now();
   await OtpChallenge.findOneAndUpdate(
@@ -28,6 +28,7 @@ const issueOTP = async (email, purpose) => {
       verifiedAt: null,
       resetTokenHash: null,
       resetTokenExpiresAt: null,
+      ...(registrationData ? { registrationData } : {}),
     } },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
@@ -39,13 +40,12 @@ const issueOTP = async (email, purpose) => {
   }
 };
 
-const sendEmailFailure = (res, error, accountCreated = false) => {
+const sendEmailFailure = (res, error) => {
   const missingConfig = error.code === "EMAIL_CONFIG_MISSING";
   return res.status(503).json({
     message: missingConfig
-      ? "The server email service is not configured. Add EMAIL_USER and EMAIL_PASS, then send the code again."
+      ? "The server email service is not configured. Add BREVO_API_KEY and SENDER_EMAIL, then send the code again."
       : "The verification email could not be sent. Check the server email settings, then send the code again.",
-    ...(accountCreated ? { accountCreated: true } : {}),
   });
 };
 
@@ -76,53 +76,45 @@ const register = async (req, res) => {
       password
     } = req.body;
 
-    // Validate required fields
-    if (
-      !name ||
-      !email ||
-      !username ||
-      !password
-    ) {
+    if (!name || !email || !username || !password) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    // Normalize fields to match the User schema before checking uniqueness.
+    const normalizedName = String(name).trim();
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const normalizedUsername = String(username).trim().toLowerCase();
+
+    if (!normalizedName || !normalizedEmail || !normalizedUsername) {
       return res.status(400).json({
         message: "All fields are required"
       });
     }
 
     // Check email
-    const existingEmail = await User.findOne({
-      email
-    });
+    const existingEmail = await User.findOne({ email: normalizedEmail });
 
-    if (existingEmail) {
-      if (existingEmail.isVerified) {
-        return res.status(400).json({ message: "Email already exists" });
-      }
-
-      try {
-        await issueOTP(existingEmail.email, "register");
-        return res.status(200).json({
-          accountCreated: true,
-          message: "A new verification code was sent to your email.",
-        });
-      } catch (error) {
-        console.error("Registration OTP delivery failed:", error);
-        if (error.code === "EMAIL_CONFIG_MISSING" || error.code === "EMAIL_DELIVERY_FAILED") {
-          return sendEmailFailure(res, error, true);
-        }
-        throw error;
-      }
+    if (existingEmail?.isVerified) {
+      return res.status(400).json({ message: "Email already exists" });
     }
 
-    // Check username
-    const existingUsername =
-      await User.findOne({
-        username
-      });
+    // Check usernames already attached to an account or another pending signup.
+    const existingUsername = await User.findOne({ username: normalizedUsername });
 
-    if (existingUsername) {
+    if (existingUsername && existingUsername.email !== normalizedEmail) {
       return res.status(400).json({
         message: "Username already exists"
       });
+    }
+
+    const pendingUsername = await OtpChallenge.findOne({
+      purpose: "register",
+      "registrationData.username": normalizedUsername,
+      email: { $ne: normalizedEmail },
+      expiresAt: { $gt: new Date() },
+    });
+    if (pendingUsername) {
+      return res.status(400).json({ message: "Username already exists" });
     }
 
     // Hash password
@@ -131,45 +123,22 @@ const register = async (req, res) => {
       10
     );
 
-    // Create user
-    const user = new User({
-      name,
-      email,
-      username,
-      password: hashedPassword
-    });
-
-    await user.save();
-
     try {
-      await issueOTP(user.email, "register");
+      await issueOTP(normalizedEmail, "register", {
+        name: normalizedName,
+        username: normalizedUsername,
+        passwordHash: hashedPassword,
+      });
     } catch (error) {
       console.error("Registration OTP delivery failed:", error);
       if (error.code === "EMAIL_CONFIG_MISSING" || error.code === "EMAIL_DELIVERY_FAILED") {
-        return sendEmailFailure(res, error, true);
+        return sendEmailFailure(res, error);
       }
       throw error;
     }
 
-    // Generate JWT
-    const token = jwt.sign(
-      {
-        id: user._id
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "7d"
-      }
-    );
-
-    return res.status(201).json({
-      user: {
-        id: user._id,
-        name: user.name,
-        username: user.username,
-        email: user.email
-      },
-      token
+    return res.status(200).json({
+      message: "Verification code sent. Your account will be created after you verify your email.",
     });
   } catch (error) {
     console.error(error);
@@ -335,8 +304,39 @@ const verifyEmail = async (req, res) => {
       await challenge.save();
       return res.status(400).json({ message: "Invalid or expired verification code" });
     }
-    const user = await User.findOneAndUpdate({ email }, { isVerified: true }, { new: true });
-    if (!user) return res.status(404).json({ message: "User not found" });
+    let user = await User.findOne({ email });
+    if (challenge.registrationData) {
+      if (user?.isVerified) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+      const usernameOwner = await User.findOne({
+        username: challenge.registrationData.username,
+        email: { $ne: email },
+      });
+      if (usernameOwner) {
+        return res.status(409).json({ message: "Username already exists. Please register again with another username." });
+      }
+      if (user) {
+        user.name = challenge.registrationData.name;
+        user.username = challenge.registrationData.username;
+        user.password = challenge.registrationData.passwordHash;
+        user.isVerified = true;
+        await user.save();
+      } else {
+        user = await User.create({
+          name: challenge.registrationData.name,
+          email,
+          username: challenge.registrationData.username,
+          password: challenge.registrationData.passwordHash,
+          isVerified: true,
+        });
+      }
+    } else if (user && !user.isVerified) {
+      user.isVerified = true;
+      await user.save();
+    } else if (!user) {
+      return res.status(404).json({ message: "Registration details expired. Please register again." });
+    }
     await OtpChallenge.deleteOne({ _id: challenge._id });
     const token = createSessionToken(user);
     setAuthCookie(res, token);
@@ -352,7 +352,10 @@ const resendOTP = async (req, res) => {
     const email = String(req.body.email || "").trim().toLowerCase();
     const purpose = req.body.purpose === "forgot-password" ? "forgot-password" : "register";
     const user = await User.findOne({ email });
-    if (!user || (purpose === "register" && user.isVerified)) {
+    const pendingRegistration = purpose === "register"
+      ? await OtpChallenge.exists({ email, purpose, registrationData: { $exists: true } })
+      : false;
+    if ((!user && !pendingRegistration) || (purpose === "register" && user?.isVerified)) {
       return res.status(404).json({ message: "User not found" });
     }
     const previous = await OtpChallenge.findOne({ email, purpose });

@@ -8,7 +8,7 @@ import {
   BiEditAlt
 } from "react-icons/bi";
 import ChatBox from "../components/ChatBox";
-import API from "../api";
+import API, { SOCKET_BASE_URL } from "../api";
 
 export default function Messenger() {
   const [conversations, setConversations] = useState([]);
@@ -20,9 +20,7 @@ export default function Messenger() {
   const location = useLocation();
 
   useEffect(() => {
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
-    const socketUrl = apiUrl.replace("/api", "");
-    const newSocket = io(socketUrl, { transports: ["websocket", "polling"] });
+    const newSocket = io(SOCKET_BASE_URL, { transports: ["websocket", "polling"] });
     setSocket(newSocket);
     return () => newSocket.close();
   }, []);

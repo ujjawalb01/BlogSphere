@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { BiSend, BiUser } from "react-icons/bi";
+import API from "../api";
 
 export default function ChatBox({ currentChat, currentUser, socket, messages, setMessages }) {
   const [newMessage, setNewMessage] = useState("");
@@ -38,17 +39,9 @@ export default function ChatBox({ currentChat, currentUser, socket, messages, se
 
     // Save to database
     try {
-      const token = localStorage.getItem("token");
-      await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/messages`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          receiverId: currentChat._id,
-          text: sentText,
-        }),
+      await API.post("/messages", {
+        receiverId: currentChat._id,
+        text: sentText,
       });
     } catch (err) {
       console.error("Failed to save message to backend:", err);

@@ -12,7 +12,7 @@ import {
   BiLogOut,
   BiChevronDown
 } from "react-icons/bi";
-import API from "../api";
+import API, { SOCKET_BASE_URL } from "../api";
 import { io } from "socket.io-client";
 
 export default function Navbar() {
@@ -65,9 +65,7 @@ export default function Navbar() {
     const handleRefresh = () => fetchCounts();
     window.addEventListener("refreshCounts", handleRefresh);
 
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
-    const socketUrl = apiUrl.replace("/api", "");
-    const socket = io(socketUrl, { transports: ["websocket", "polling"] });
+    const socket = io(SOCKET_BASE_URL, { transports: ["websocket", "polling"] });
 
     socket.on("connect", () => {
       socket.emit("join_room", user._id || user.id);
