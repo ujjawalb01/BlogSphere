@@ -71,8 +71,8 @@ MONGODB_URI=your_mongodb_connection_string_here
 JWT_SECRET=replace_with_a_long_secret
 CLIENT_URL=http://localhost:5173
 OTP_SECRET=your_long_random_otp_secret
-EMAIL_USER=yourgmail@gmail.com
-EMAIL_PASS=your_gmail_app_password
+BREVO_API_KEY=your_brevo_api_key
+SENDER_EMAIL=your_verified_sender_email
 ```
 
 Start the server:

@@ -98,8 +98,16 @@ const register = async (req, res) => {
       return res.status(400).json({ message: "Email already exists" });
     }
 
-    // Check usernames already attached to an account or another pending signup.
-    const existingUsername = await User.findOne({ username: normalizedUsername });
+    // Older registration code created unverified User documents before sending
+    // the OTP. They are not accounts and must not reserve an email after a
+    // failed or abandoned registration.
+    if (existingEmail) {
+      await User.deleteOne({ _id: existingEmail._id, isVerified: { $ne: true } });
+    }
+
+    // Only verified accounts permanently own a username. Unverified User rows
+    // are legacy leftovers; pending current registrations live in OtpChallenge.
+    const existingUsername = await User.findOne({ username: normalizedUsername, isVerified: true });
 
     if (existingUsername && existingUsername.email !== normalizedEmail) {
       return res.status(400).json({
@@ -312,6 +320,7 @@ const verifyEmail = async (req, res) => {
       const usernameOwner = await User.findOne({
         username: challenge.registrationData.username,
         email: { $ne: email },
+        isVerified: true,
       });
       if (usernameOwner) {
         return res.status(409).json({ message: "Username already exists. Please register again with another username." });
@@ -323,6 +332,14 @@ const verifyEmail = async (req, res) => {
         user.isVerified = true;
         await user.save();
       } else {
+        // Clear any legacy, unverified document that still holds the unique
+        // username index. It was never a completed account and has now been
+        // superseded by this successfully verified registration.
+        await User.deleteMany({
+          username: challenge.registrationData.username,
+          email: { $ne: email },
+          isVerified: { $ne: true },
+        });
         user = await User.create({
           name: challenge.registrationData.name,
           email,
