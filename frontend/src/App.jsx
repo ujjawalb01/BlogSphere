@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import Sidebar from "./components/Sidebar";
+import { FeedProvider } from "./components/Feed";
+import WriteGate from "./components/WriteGate";
+import Guide, { guides } from "./pages/Guide";
 import DiscoverySidebar from "./components/DiscoverySidebar";
 import BottomNav from "./components/BottomNav";
 
@@ -15,77 +17,70 @@ import Profile from "./pages/Profile";
 import PostDetails from "./pages/PostDetails";
 import EditPost from "./pages/EditPost";
 import SearchPage from "./pages/SearchPage";
-import Messenger from "./pages/Messenger";
+import Spinner from "./components/Spinner";
 import Notifications from "./pages/Notifications";
 import UserProfile from "./pages/UserProfile";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 
+const Messenger = lazy(() => import("./pages/Messenger"));
+
+const titles = {
+  "": "Home", explore: "Explore", bookmarks: "Bookmarks", login: "Sign in",
+  register: "Create account", "forgot-password": "Forgot password", "reset-password": "Reset password",
+  create: "Write a story", profile: "Profile", post: "Story", edit: "Edit story", search: "Search",
+  messenger: "Messages", notifications: "Notifications",
+};
+
+function ReadingLayout({ children }) {
+  return (
+    <FeedProvider>
+      <main>{children}</main>
+      <DiscoverySidebar />
+    </FeedProvider>
+  );
+}
+
 export default function App() {
-  const location = useLocation();
-  const [globalPosts, setGlobalPosts] = useState([]);
+  const { pathname } = useLocation();
+  const [, route, slug] = pathname.split("/");
+  const isAuthPage = ["login", "register", "forgot-password", "reset-password"].includes(route);
+  const isFeed = route === "" || route === "explore";
+  useEffect(() => {
+    const title = route === "guide" ? guides.find(item => item.slug === slug)?.title : titles[route];
+    document.title = title ? title + " · BlogSphere" : "BlogSphere";
+    window.scrollTo({top: 0, behavior: "instant"});
+  }, [pathname]);
 
-  const isAuthPage =
-    location.pathname === "/login" ||
-    location.pathname === "/register" ||
-    location.pathname === "/forgot-password" ||
-    location.pathname.startsWith("/reset-password");
-
-  // Determine if right discovery sidebar should show (Home, Explore, Bookmarks, Search)
-  const showDiscoverySidebar =
-    location.pathname === "/" ||
-    location.pathname === "/explore" ||
-    location.pathname === "/bookmarks" ||
-    location.pathname === "/search";
+  const content = (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/explore" element={<Explore />} />
+      <Route path="/bookmarks" element={<Bookmarks />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Route path="/guide/:slug" element={<Guide />} />
+      <Route path="/create" element={localStorage.getItem("token") ? <CreatePost /> : <WriteGate />} />
+      <Route path="/profile" element={<Profile />} />
+      <Route path="/post/:id" element={<PostDetails />} />
+      <Route path="/edit/:id" element={<EditPost />} />
+      <Route path="/search" element={<SearchPage />} />
+      <Route path="/profile/:id" element={<UserProfile />} />
+      <Route path="/messenger" element={<Suspense fallback={<Spinner />}><Messenger /></Suspense>} />
+      <Route path="/notifications" element={<Notifications />} />
+    </Routes>
+  );
 
   return (
-    <div className="min-h-screen min-w-0 overflow-x-hidden bg-[var(--canvas)] text-[var(--ink)] flex flex-col transition-colors duration-200">
-      {/* Top Navigation */}
+    <div className="site">
       <Navbar />
-
-      {/* Main Layout Container */}
-      <div className={`mx-auto w-full min-w-0 max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 flex pt-4 sm:pt-6 ${
-        isAuthPage
-          ? "pb-8"
-          : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"
-      }`}>
-        
-        {/* Left Persistent Navigation Sidebar (Desktop) */}
-        {!isAuthPage && <Sidebar />}
-
-        {/* Center Routed Content Stream */}
-        <main
-          className={`flex-1 min-w-0 ${
-            !isAuthPage ? "px-0 md:px-6" : "w-full max-w-5xl mx-auto"
-          }`}
-        >
-          <Routes>
-            <Route path="/" element={<Home onPostsLoaded={setGlobalPosts} />} />
-            <Route path="/explore" element={<Explore />} />
-            <Route path="/bookmarks" element={<Bookmarks />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password/:token" element={<ResetPassword />} />
-            <Route path="/create" element={<CreatePost />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/post/:id" element={<PostDetails />} />
-            <Route path="/edit/:id" element={<EditPost />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/profile/:id" element={<UserProfile />} />
-            <Route path="/messenger" element={<Messenger />} />
-            <Route path="/notifications" element={<Notifications />} />
-          </Routes>
-        </main>
-
-        {/* Right Discovery Sidebar (Home / Explore / Bookmarks / Search) */}
-        {!isAuthPage && showDiscoverySidebar && (
-          <DiscoverySidebar posts={globalPosts} />
+      <div className="frame">
+        {isFeed ? <ReadingLayout>{content}</ReadingLayout> : (
+          <main className={isAuthPage ? "account" : route === "messenger" ? "inner-page messages" : "inner-page"}>{content}</main>
         )}
-
       </div>
-
-      {/* Mobile Bottom Navigation */}
       {!isAuthPage && <BottomNav />}
     </div>
   );

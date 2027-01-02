@@ -4,8 +4,11 @@ import User from "../models/User.js";
 
 const auth = async (req, res, next) => {
   try {
-    // Read JWT from the HTTP-only cookie.
-    const token = req.cookies?.token;
+    // The web client sends a bearer token across origins. Keep cookie sessions working too.
+    const authorization = req.get("Authorization");
+    const token = authorization
+      ? /^Bearer (\S+)$/i.exec(authorization)?.[1]
+      : req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({

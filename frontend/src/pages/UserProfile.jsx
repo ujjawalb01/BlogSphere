@@ -1,3 +1,4 @@
+import StoryCover, { Letterpress } from "../components/StoryCover";
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -153,11 +154,11 @@ export default function UserProfile() {
       
       {/* COVER & HEADER CARD */}
       <div className="editorial-card rounded-3xl overflow-hidden mb-10 shadow-card">
-        <div className="h-40 sm:h-56 bg-gradient-to-r from-[#1b1e1b] via-[#242923] to-[#1c1d19] relative overflow-hidden border-b border-[var(--line)]">
+        <div className="h-40 sm:h-56 bg-[var(--surface)] relative overflow-hidden border-b border-[var(--line)]">
           {user.coverImage ? (
             <img src={user.coverImage} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
           ) : (
-            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#d8ff65_1px,transparent_1px)] [background-size:16px_16px]" />
+            <Letterpress title={user.name} />
           )}
         </div>
 
@@ -280,57 +281,16 @@ export default function UserProfile() {
             <p className="text-xs text-[var(--ink-secondary)]">This writer has not published any stories yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {posts.map((post) => {
-              let img = null;
-              if (post.media && post.media.length > 0) img = post.media[0].url;
-              else if (post.mediaUrl) img = post.mediaUrl;
-
-              return (
-                <article
-                  key={post._id}
-                  className="editorial-card rounded-2xl overflow-hidden flex flex-col justify-between group"
-                >
-                  {img && (
-                    <Link to={`/post/${post._id}`} className="block h-48 overflow-hidden bg-black/40">
-                      <img
-                        src={img}
-                        alt={post.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </Link>
-                  )}
-
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <p className="text-[11px] text-[var(--ink-muted)] mb-1 font-mono">
-                        {new Date(post.createdAt).toLocaleDateString()}
-                      </p>
-                      <Link to={`/post/${post._id}`} className="block mb-2">
-                        <h4 className="font-serif font-bold text-lg text-[var(--ink)] leading-snug group-hover:text-[var(--accent)] transition">
-                          {post.title}
-                        </h4>
-                      </Link>
-                      <p className="text-xs text-[var(--ink-secondary)] line-clamp-2 leading-relaxed mb-4">
-                        {post.content}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-[var(--line)] pt-3 mt-auto">
-                      <span className="text-xs text-[var(--ink-muted)]">
-                        {post.likes?.length || 0} likes • {post.comments?.length || 0} responses
-                      </span>
-                      <Link
-                        to={`/post/${post._id}`}
-                        className="text-xs font-semibold text-[var(--accent)] hover:underline"
-                      >
-                        Read story →
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="story-grid">
+            {posts.map(post => (
+              <div key={post._id}>
+                <StoryCover post={post} />
+                <div className="story-actions">
+                  <span className="mr-auto">{post.likes?.length || 0} likes · {post.comments?.length || 0} responses</span>
+                  <Link to={`/post/${post._id}`}>Read story →</Link>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>

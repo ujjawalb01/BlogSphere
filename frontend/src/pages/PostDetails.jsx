@@ -22,6 +22,7 @@ import {
   BiDotsHorizontalRounded
 } from "react-icons/bi";
 import ShareModal from "../components/ShareModal";
+import { LoadError } from "../components/Feed";
 import Spinner from "../components/Spinner";
 
 export default function PostDetails() {
@@ -39,11 +40,19 @@ export default function PostDetails() {
 
   const loggedUser = JSON.parse(localStorage.getItem("user") || "null");
 
-  // Fetch post data
+  const [brokenMedia, setBrokenMedia] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
-    API.get(`/posts/${id}`)
+    setPost(null);
+    setFailed(false);
+    setBrokenMedia([]);
+    const controller = new AbortController();
+    API.get(`/posts/${id}`, { signal: controller.signal, timeout: 25000 })
       .then((res) => {
+        if (controller.signal.aborted) return;
         setPost(res.data);
+        document.title = res.data.title + " · BlogSphere";
         const authorId = res.data?.author?._id;
         if (loggedUser && authorId) {
           const isFollowing = loggedUser.following?.some(
@@ -53,9 +62,10 @@ export default function PostDetails() {
         }
       })
       .catch((err) => {
-        console.error("Failed to load post:", err);
+        if (!controller.signal.aborted) setFailed(true);
       });
-  }, [id]);
+    return () => controller.abort();
+  }, [id, revision]);
 
   // Track reading progress
   useEffect(() => {
@@ -72,7 +82,7 @@ export default function PostDetails() {
   }, []);
 
   // User-specific bookmark key so bookmarks are isolated per account
-  const bookmarkKey = loggedUser?._id ? `bookmarked_posts_${loggedUser._id}` : null;
+  const bookmarkKey = loggedUser ? `bookmarked_posts_${loggedUser._id || loggedUser.id}` : null;
 
   // Check bookmark status
   useEffect(() => {
@@ -86,7 +96,7 @@ export default function PostDetails() {
   }, [id, bookmarkKey]);
 
   const toggleBookmark = () => {
-    if (!bookmarkKey) return;
+    if (!bookmarkKey) return navigate("/login");
     try {
       const saved = JSON.parse(localStorage.getItem(bookmarkKey) || "[]");
       let updated;
@@ -111,7 +121,7 @@ export default function PostDetails() {
   };
 
   const handleLike = async () => {
-    if (!loggedUser) return alert("Please sign in to like stories");
+    if (!loggedUser) return navigate("/login");
 
     const prevPost = { ...post };
     const userId = loggedUser._id || loggedUser.id;
@@ -137,7 +147,7 @@ export default function PostDetails() {
   const handleCommentSubmit = async (e) => {
     e.preventDefault();
     if (!commentText.trim()) return;
-    if (!loggedUser) return alert("Please sign in to comment");
+    if (!loggedUser) return navigate("/login");
 
     try {
       await API.post(`/posts/${post._id}/comment`, { text: commentText.trim() });
@@ -199,6 +209,7 @@ export default function PostDetails() {
     }
   };
 
+  if (failed) return <LoadError retry={() => setRevision(n => n + 1)} item="this story" />;
   if (!post) {
     return (
       <div className="flex items-center justify-center min-h-[70vh]">
@@ -212,6 +223,8 @@ export default function PostDetails() {
   if (post.mediaUrl && mediaList.length === 0) {
     mediaList = [{ url: post.mediaUrl, type: post.mediaType || "image" }];
   }
+
+  mediaList = mediaList.filter(item => item?.url && !brokenMedia.includes(item.url));
 
   const isLiked = post.likes?.some(
     (uid) => (uid?._id || uid)?.toString() === (loggedUser?._id || loggedUser?.id)?.toString()
@@ -372,6 +385,7 @@ export default function PostDetails() {
                   ) : (
                     <img
                       src={item.url}
+                      onError={() => setBrokenMedia(prev => [...prev, item.url])}
                       alt={`Illustration ${index + 1}`}
                       className="h-full w-full object-contain"
                     />
@@ -382,22 +396,12 @@ export default function PostDetails() {
           </div>
         )}
 
-        {/* ARTICLE BODY */}
-        <div className="font-serif text-lg sm:text-xl text-[var(--ink)] leading-[1.8] sm:leading-[1.9] space-y-6 mb-12 selection:bg-[var(--accent)]">
-          {paragraphs.map((para, i) => (
-            <p key={i} className="text-justify sm:text-left">
-              {i === 0 ? (
-                <span className="float-left text-5xl sm:text-6xl font-serif font-bold text-[var(--ink)] mr-3 leading-none select-none">
-                  {para.charAt(0)}
-                </span>
-              ) : null}
-              {i === 0 ? para.slice(1) : para}
-            </p>
-          ))}
+        <div className="story-body font-serif text-xl sm:text-2xl leading-relaxed sm:leading-relaxed space-y-6 mb-12">
+          {paragraphs.map((para, i) => <p key={i}>{para}</p>)}
         </div>
 
         {/* INTERACTIVE ACTIONS BAR */}
-        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 z-20 my-10 flex items-center justify-between rounded-full border border-[var(--line-strong)] bg-[var(--surface)]/95 px-4 sm:px-6 py-3 shadow-card backdrop-blur-md">
+        <div className="read-actions glass sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 z-20 my-10 flex items-center justify-between rounded-full border border-[var(--line-strong)] bg-[var(--surface)]/95 px-4 sm:px-6 py-3 shadow-card backdrop-blur-md">
           <div className="flex items-center gap-4 sm:gap-6">
             
             {/* Like */}
@@ -428,7 +432,7 @@ export default function PostDetails() {
             <button
               type="button"
               onClick={() => setIsShareOpen(true)}
-              className="p-1 text-[var(--ink-secondary)] hover:text-sky-400 transition"
+              className="p-1 text-[var(--ink-secondary)] hover:text-[var(--ink)] transition"
               title="Share story"
             >
               <BiShareAlt size={21} />

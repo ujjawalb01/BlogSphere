@@ -44,8 +44,8 @@ const sendEmailFailure = (res, error) => {
   const missingConfig = error.code === "EMAIL_CONFIG_MISSING";
   return res.status(503).json({
     message: missingConfig
-      ? "The server email service is not configured. Add BREVO_API_KEY and SENDER_EMAIL, then send the code again."
-      : "The verification email could not be sent. Check the server email settings, then send the code again.",
+      ? "Verification email is temporarily unavailable. Please try again later."
+      : "We couldn’t send your verification code. Please try again shortly.",
   });
 };
 
@@ -181,7 +181,7 @@ const login = async (req, res) => {
     // If not found, try username
     if (!user) {
       user = await User.findOne({
-        username: email
+        username: String(email).replace(/^@/, "")
       });
     }
 
@@ -207,23 +207,16 @@ const login = async (req, res) => {
       });
     }
 
-    // Generate JWT
-    const token = jwt.sign(
-      {
-        id: user._id
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "7d"
-      }
-    );
+    const token = createSessionToken(user);
 
     return res.json({
       user: {
         id: user._id,
         name: user.name,
         username: user.username,
-        email: user.email
+        email: user.email,
+        avatar: user.avatar,
+        following: user.following
       },
       token
     });

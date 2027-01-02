@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { BiLogInCircle, BiLockAlt, BiUser, BiArrowBack } from "react-icons/bi";
 import API from "../api";
 
@@ -8,6 +8,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const submit = async (e) => {
     e.preventDefault();
@@ -18,7 +19,7 @@ export default function Login() {
       const res = await API.post("/auth/login", form);
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
-      navigate("/");
+      navigate(state?.write ? "/create" : "/", { replace: true });
     } catch (err) {
       setErrorMsg(err.response?.data?.message || "Invalid credentials. Please try again.");
     } finally {
@@ -28,54 +29,33 @@ export default function Login() {
 
   return (
     <div className="flex min-h-[75vh] items-center justify-center py-4 sm:py-6 page-fade-in">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-[var(--line-strong)] bg-[var(--surface)] shadow-card md:grid-cols-12">
-        
-        {/* Editorial Brand Column */}
-        <section className="md:col-span-5 relative overflow-hidden bg-[var(--surface-raised)] p-6 sm:p-8 md:p-10 border-b md:border-b-0 md:border-r border-[var(--line)] flex flex-col justify-between">
-          <div>
-            <span className="editorial-eyebrow block mb-2">Welcome Back</span>
-            <span className="font-serif font-bold text-2xl text-[var(--ink)] tracking-tight">
-              BlogSphere
-            </span>
-          </div>
+      <div className="auth-panel glass">
 
-          <div className="my-4 sm:my-8">
-            <blockquote className="font-serif italic text-xl sm:text-2xl text-[var(--ink)] leading-snug mb-3">
-              “Reading is an exercise in empathy; an exercise in walking in someone else’s shoes for a while.”
-            </blockquote>
-            <cite className="text-xs font-mono text-[var(--ink-muted)] block not-italic">
-              — Stories that stay with you
-            </cite>
-          </div>
 
-          <p className="text-xs text-[var(--ink-muted)]">
-            Explore ideas, save stories, and join the discourse.
-          </p>
-        </section>
 
         {/* Form Column */}
-        <section className="md:col-span-7 p-5 sm:p-10">
+        <section className="p-6 sm:p-10">
           <div className="mb-6">
-            <h2 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--ink)] mb-1.5">
-              Sign In to Your Corner
-            </h2>
+            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--ink)] mb-1.5">
+              Sign in
+            </h1>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Enter your credentials to access your feed, library, and messages.
+              {state?.write ? "Sign in to open the editor." : "Access your reading list, stories and messages."}
             </p>
           </div>
 
           {errorMsg && (
-            <div className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
+            <div role="alert" className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
               {errorMsg}
             </div>
           )}
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">
-                Email or Username
+              <label htmlFor="username" className="block text-xs text-[var(--ink-secondary)] mb-1.5">
+                Email or username
               </label>
-              <input
+              <input id="username" autoComplete="username"
                 type="text"
                 required
                 placeholder="you@example.com or @username"
@@ -87,7 +67,7 @@ export default function Login() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider">
+                <label htmlFor="current-password" className="text-xs text-[var(--ink-secondary)]">
                   Password
                 </label>
                 <Link
@@ -97,10 +77,10 @@ export default function Login() {
                   Forgot password?
                 </Link>
               </div>
-              <input
+              <input id="current-password" autoComplete="current-password"
                 type="password"
                 required
-                placeholder="Your secret password"
+                placeholder="Password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 className="editorial-input"
@@ -117,7 +97,7 @@ export default function Login() {
               ) : (
                 <span className="flex items-center gap-1.5">
                   <BiLogInCircle size={18} />
-                  Sign In to BlogSphere
+                  Sign in
                 </span>
               )}
             </button>
@@ -125,7 +105,7 @@ export default function Login() {
 
           <p className="mt-8 text-center text-xs text-[var(--ink-muted)]">
             Don’t have an account?{" "}
-            <Link to="/register" className="font-semibold text-[var(--accent)] hover:underline">
+            <Link to="/register" state={state} className="font-semibold text-[var(--accent)] hover:underline">
               Create an account
             </Link>
           </p>

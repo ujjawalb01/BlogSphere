@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { BiUserPlus, BiArrowBack } from "react-icons/bi";
 import API from "../api";
 
@@ -11,6 +11,7 @@ export default function Register() {
   const [otp, setOtp] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   useEffect(() => {
     if (resendSeconds <= 0) return undefined;
@@ -36,22 +37,22 @@ export default function Register() {
 
   return (
     <div className="flex min-h-[75vh] items-center justify-center py-4 sm:py-6 page-fade-in">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-[var(--line-strong)] bg-[var(--surface)] shadow-card md:grid-cols-12">
-        
+      <div className="auth-panel glass">
+
         {/* Form Column */}
-        <section className="md:col-span-7 p-5 sm:p-10 order-2 md:order-1">
+        <section className="p-6 sm:p-10 order-2 md:order-1">
           <div className="mb-6">
-            <span className="editorial-eyebrow mb-1.5 block">Create Account</span>
-            <h2 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--ink)] mb-1">
-              Start Writing on BlogSphere
-            </h2>
+
+            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--ink)] mb-1">
+              {otpStep ? "Verify your email" : "Create an account"}
+            </h1>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Join a thoughtful community of writers, creators, and readers.
+              {otpStep ? "Your code expires in 5 minutes." : "Publish stories, follow writers and save articles."}
             </p>
           </div>
 
           {errorMsg && (
-            <div className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
+            <div role="alert" className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
               {errorMsg}
             </div>
           )}
@@ -65,7 +66,7 @@ export default function Register() {
                 const res = await API.post("/auth/verify-email", { email: form.email, otp });
                 localStorage.setItem("token", res.data.token);
                 localStorage.setItem("user", JSON.stringify(res.data.user));
-                navigate("/");
+                navigate(state?.write ? "/create" : "/", { replace: true });
               } catch (err) {
                 setErrorMsg(err.response?.data?.message || "Verification failed. Check the code and try again.");
               } finally {
@@ -76,8 +77,8 @@ export default function Register() {
                 <>Enter the 6-digit verification code sent to <span className="font-semibold text-[var(--ink)]">{form.email}</span>. Your account will be created after verification.</>
               </p>
               <div>
-                <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">Verification Code</label>
-                <input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="6-digit code" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} className="editorial-input" />
+                <label htmlFor="one-time-code" className="block text-xs text-[var(--ink-secondary)] mb-1.5">Verification code</label>
+                <input id="one-time-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="6-digit code" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} className="editorial-input" />
               </div>
               <button type="submit" disabled={loading || otp.length !== 6} className="btn-primary-editorial w-full py-3 text-sm disabled:opacity-50">
                 {loading ? "Verifying..." : "Verify Email"}
@@ -106,10 +107,10 @@ export default function Register() {
           <form onSubmit={submit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">
-                  Full Name
+                <label htmlFor="name" className="block text-xs text-[var(--ink-secondary)] mb-1.5">
+                  Full name
                 </label>
-                <input
+                <input id="name" autoComplete="name"
                   type="text"
                   required
                   placeholder="Aarav Sharma"
@@ -120,10 +121,10 @@ export default function Register() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="username" className="block text-xs text-[var(--ink-secondary)] mb-1.5">
                   Username
                 </label>
-                <input
+                <input id="username" autoComplete="username"
                   type="text"
                   required
                   placeholder="aarav"
@@ -135,10 +136,10 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">
-                Email Address
+              <label htmlFor="email" className="block text-xs text-[var(--ink-secondary)] mb-1.5">
+                Email address
               </label>
-              <input
+              <input id="email" autoComplete="email"
                 type="email"
                 required
                 placeholder="you@example.com"
@@ -149,10 +150,10 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="new-password" className="block text-xs text-[var(--ink-secondary)] mb-1.5">
                 Password
               </label>
-              <input
+              <input id="new-password" autoComplete="new-password"
                 type="password"
                 required
                 placeholder="Choose a secure password"
@@ -172,7 +173,7 @@ export default function Register() {
               ) : (
                 <span className="flex items-center gap-1.5">
                   <BiUserPlus size={18} />
-                  Create Your Account
+                  Create account
                 </span>
               )}
             </button>
@@ -181,34 +182,13 @@ export default function Register() {
 
           <p className="mt-8 text-center text-xs text-[var(--ink-muted)]">
             Already have an account?{" "}
-            <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
+            <Link to="/login" state={state} className="font-semibold text-[var(--accent)] hover:underline">
               Sign in
             </Link>
           </p>
         </section>
 
-        {/* Editorial Brand Column */}
-        <section className="md:col-span-5 relative overflow-hidden bg-[var(--surface-raised)] p-6 sm:p-8 md:p-10 border-b md:border-b-0 md:border-l border-[var(--line)] flex flex-col justify-between order-1 md:order-2">
-          <div>
-            <span className="editorial-eyebrow block mb-2">Publishing &amp; Community</span>
-            <span className="font-serif font-bold text-2xl text-[var(--ink)] tracking-tight">
-              BlogSphere
-            </span>
-          </div>
 
-          <div className="my-4 sm:my-8">
-            <blockquote className="font-serif italic text-xl sm:text-2xl text-[var(--ink)] leading-snug mb-3">
-              “There is no greater agony than bearing an untold story inside you.”
-            </blockquote>
-            <cite className="text-xs font-mono text-[var(--ink-muted)] block not-italic">
-              — Maya Angelou
-            </cite>
-          </div>
-
-          <p className="text-xs text-[var(--ink-muted)]">
-            Join thousands of writers sharing their craft on a platform built for words.
-          </p>
-        </section>
 
       </div>
     </div>

@@ -1,101 +1,56 @@
-const getEmailConfig = () => {
-  if (!process.env.BREVO_API_KEY || !process.env.SENDER_EMAIL) {
-    const error = new Error("Email delivery is not configured");
-    error.code = "EMAIL_CONFIG_MISSING";
-    throw error;
+import nodemailer from "nodemailer";
+
+function smtpConfig() {
+  const { SMTP_HOST, SMTP_PORT = "587", SMTP_USER, SMTP_PASS, SENDER_EMAIL } = process.env;
+  const port = Number(SMTP_PORT);
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !SENDER_EMAIL ||
+      !Number.isInteger(port) || port < 1 || port > 65535) {
+    throw Object.assign(new Error("Incomplete SMTP configuration"), {
+      code: "EMAIL_CONFIG_MISSING",
+    });
   }
 
   return {
-    apiKey: process.env.BREVO_API_KEY,
-    senderEmail: process.env.SENDER_EMAIL,
+    host: SMTP_HOST,
+    port,
+    secure: port === 465,
+    requireTLS: port !== 465,
+    auth: { user: SMTP_USER, pass: SMTP_PASS },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
   };
-};
+}
 
-export const verifyEmailConnection = async () => {
-  getEmailConfig();
-  console.log("Email service configured successfully.");
-};
+export const verifyEmailConnection = () => nodemailer.createTransport(smtpConfig()).verify();
 
-export const sendOTPEmail = async (email, otp, purpose) => {
-  if (!email || !/^\d{6}$/.test(otp)) {
-    throw new Error("Invalid email or OTP.");
+export async function sendOTPEmail(email, otp, purpose) {
+  if (typeof email !== "string" || !/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email) ||
+      !/^\d{6}$/.test(otp) || !["register", "forgot-password"].includes(purpose)) {
+    throw new Error("Invalid verification request");
   }
-
-  if (!["register", "forgot-password"].includes(purpose)) {
-    throw new Error("Invalid OTP purpose.");
-  }
-
-  const isRegistration = purpose === "register";
-
-  const subject = isRegistration
+  const transport = nodemailer.createTransport(smtpConfig());
+  const subject = purpose === "register"
     ? "Verify your BlogSphere account"
-    : "BlogSphere password reset OTP";
-
-  const heading = isRegistration
-    ? "Verify your email"
-    : "Reset your password";
-
+    : "Reset your BlogSphere password";
   try {
-    const { apiKey, senderEmail } = getEmailConfig();
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "api-key": apiKey,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        sender: { email: senderEmail, name: "BlogSphere" },
-        to: [{ email }],
-        subject,
-        textContent: `Your BlogSphere verification code is ${otp}. It expires in 5 minutes. Do not share it with anyone.`,
-        htmlContent: `
-      <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:30px;">
-        <h2>${heading}</h2>
-
-        <p>Your BlogSphere verification code is:</p>
-
-        <h1 style="letter-spacing:10px;color:#32174d;">
-          ${otp}
-        </h1>
-
-        <p>This code expires in 5 minutes.</p>
-        <p>Never share this code with anyone.</p>
-
-        <hr />
-
-        <p style="color:#888;font-size:12px;">
-          If you did not request this code, you can ignore this email.
-        </p>
-      </div>
-      `,
-      }),
-      signal: AbortSignal.timeout(10_000),
+    const result = await transport.sendMail({
+      from: { name: "BlogSphere", address: process.env.SENDER_EMAIL },
+      to: { address: email },
+      subject,
+      text: `${subject}. Your code is ${otp}. It expires in 5 minutes. Never share this code.`,
+      html: `<main style="font:16px/1.6 Arial,sans-serif;color:#183d37">
+        <h2>${subject}</h2>
+        <p>Enter this code in BlogSphere within 5 minutes.</p>
+        <strong style="font-size:28px;letter-spacing:6px">${otp}</strong>
+        <p>Never share this code. If you didn’t request it, you can ignore this email.</p>
+      </main>`,
     });
-
-    if (!response.ok) {
-      const errorBody = (await response.text())
-        .replaceAll(otp, "[REDACTED]")
-        .replaceAll(apiKey, "[REDACTED]");
-      console.error("OTP email provider error:", {
-        status: response.status,
-        body: errorBody,
-      });
-      const error = new Error("Email delivery failed");
-      error.code = "EMAIL_DELIVERY_FAILED";
-      throw error;
-    }
+    if (!result.accepted?.length) throw new Error("Recipient rejected");
   } catch (cause) {
-    if (cause.code === "EMAIL_CONFIG_MISSING") throw cause;
-    if (cause.code !== "EMAIL_DELIVERY_FAILED") {
-      console.error("OTP email provider error:", {
-        status: cause.status,
-        body: cause.message,
-      });
-    }
-    const error = new Error("Email delivery failed");
-    error.code = "EMAIL_DELIVERY_FAILED";
-    error.cause = cause;
-    throw error;
+    console.error("SMTP delivery failed", cause.code, cause.responseCode);
+    throw Object.assign(new Error("Email delivery failed"), { code: "EMAIL_DELIVERY_FAILED" });
   }
-};
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 278">
+  <defs>
+    <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <path d="M0 0V5" stroke="#183634" stroke-width="1.25"/>
+    </pattern>
+    <path id="leaf" d="M0 0Q-32 -18 -22 -56Q-4 -44 0 0" />
+    <path id="nib" d="M-35 0L-48 64Q-17 82 0 138Q17 82 48 64L35 0Z"/>
+  </defs>
+  <circle cx="144" cy="137" r="106" fill="#e3ad6b"/>
+  <circle cx="144" cy="137" r="96" fill="none" stroke="#ffe1a5"/>
+  <path d="M3 244Q123 183 190 222T271 204M60 247Q157 204 193 237" fill="none" stroke="#92c6b7" stroke-width="2"/>
+  <g fill="#234b43">
+    <path d="M97 228Q38 181 51 85Q44 178 101 223"/>
+    <use href="#leaf" transform="translate(51 130) rotate(-9) scale(.94)"/>
+    <use href="#leaf" transform="translate(57 161) rotate(-32)"/>
+    <use href="#leaf" transform="translate(74 197) rotate(-42) scale(1.15)"/>
+    <use href="#leaf" transform="translate(55 150) rotate(46) scale(.85)"/>
+    <use href="#leaf" transform="translate(68 181) rotate(37) scale(.87)"/>
+    <use href="#leaf" transform="translate(96 221) rotate(48)"/>
+  </g>
+  <g transform="translate(173 110) rotate(35)" stroke="#132c2b" stroke-width="3.5" stroke-linejoin="round">
+    <use href="#nib" fill="#fff2ce"/>
+    <path d="M-34 4L-45 61Q-18 80 -7 108L-22 5Z" fill="url(#lines)" stroke="none"/>
+    <path d="M23 4L34 59Q13 79 5 112Q20 80 47 64L35 0Z" fill="#bb7843" stroke="none"/>
+    <path d="M0 136V59M-22 17Q0 36 22 17M-21 25Q0 44 21 25" fill="none"/>
+    <circle cy="53" r="6" fill="#132c2b"/>
+    <path d="M-34 0V-36Q-27 -105 0 -116Q27 -105 34 -36V0Z" fill="#193636"/>
+    <path d="M-25 -20Q-23 -81 -3 -106L-12 -21Z" fill="#75a894" stroke="none"/>
+    <path d="M-39 2V-15H39V2ZM-35 -22V-30H35V-22Z" fill="#f4d18e"/>
+    <path d="M-33 -14V1M-28 -14V1M-23 -14V1M28 -14V1M33 -14V1" stroke-width="1.6"/>
+  </g>
+  <path d="M105 226Q81 231 82 237C81 244 113 237 117 237Q153 233 193 258Q154 225 97 234Q92 232 105 226" fill="#87bcae"/>
+</svg>

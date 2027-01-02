@@ -1,3 +1,5 @@
+import { guides } from "./Guide";
+import StoryCover, { Letterpress } from "../components/StoryCover";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
@@ -66,7 +68,7 @@ export default function Profile() {
         try {
           const userId = user.id || user._id;
           const savedIds = JSON.parse(localStorage.getItem(`bookmarked_posts_${userId}`) || "[]");
-          const saved = (allPostsRes.data || []).filter((p) => savedIds.includes(p._id));
+          const saved = [...(allPostsRes.data || []), ...guides].filter((p) => savedIds.includes(p._id));
           setBookmarkedPosts(saved);
         } catch (e) {
           setBookmarkedPosts([]);
@@ -74,6 +76,18 @@ export default function Profile() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const update = event => {
+      const { post, saved } = event.detail || {};
+      if (!post) return;
+      setBookmarkedPosts(prev => saved ? [post, ...prev.filter(p => p._id !== post._id)]
+        : prev.filter(p => p._id !== post._id));
+    };
+    window.addEventListener("bookmarksUpdated", update);
+    return () => window.removeEventListener("bookmarksUpdated", update);
+  }, [user?.id, user?._id]);
 
   // Handle avatar file upload
   const handleAvatarUpload = async (e) => {
@@ -144,13 +158,13 @@ export default function Profile() {
       <div className="editorial-card rounded-3xl overflow-hidden mb-10 shadow-card">
         
         {/* Cover Image */}
-        <div className="h-40 sm:h-56 relative overflow-hidden bg-gradient-to-r from-[#1b1e1b] via-[#252a24] to-[#1a1c18] border-b border-[var(--line)] group cursor-pointer"
+        <div className="h-40 sm:h-56 relative overflow-hidden bg-[var(--surface)] border-b border-[var(--line)] group cursor-pointer"
           onClick={() => coverInputRef.current?.click()}
         >
           {profileUser.coverImage ? (
             <img src={profileUser.coverImage} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
           ) : (
-            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#d8ff65_1px,transparent_1px)] [background-size:16px_16px]" />
+            <Letterpress title={profileUser.name} />
           )}
 
           {/* Cover overlay on hover */}
@@ -325,54 +339,16 @@ export default function Profile() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {posts.map((p) => {
-              let img = null;
-              if (p.media && p.media.length > 0) img = p.media[0].url;
-              else if (p.mediaUrl) img = p.mediaUrl;
-
-              return (
-                <article
-                  key={p._id}
-                  className="editorial-card rounded-2xl overflow-hidden flex flex-col justify-between group"
-                >
-                  {img && (
-                    <Link to={`/post/${p._id}`} className="block h-48 overflow-hidden bg-black/40">
-                      <img
-                        src={img}
-                        alt={p.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </Link>
-                  )}
-
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <p className="text-[11px] text-[var(--ink-muted)] mb-1.5 font-mono">
-                        {new Date(p.createdAt).toLocaleDateString()}
-                      </p>
-                      <Link to={`/post/${p._id}`} className="block mb-2">
-                        <h3 className="font-serif font-bold text-lg text-[var(--ink)] leading-snug group-hover:text-[var(--accent)] transition">
-                          {p.title}
-                        </h3>
-                      </Link>
-                      <p className="text-xs text-[var(--ink-secondary)] line-clamp-2 leading-relaxed mb-4">
-                        {p.content}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-[var(--line)] pt-3 mt-auto">
-                      <span className="text-xs text-[var(--ink-muted)]">
-                        {p.likes?.length || 0} likes • {p.comments?.length || 0} responses
-                      </span>
-                      <Link to={`/edit/${p._id}`} className="text-xs font-semibold text-[var(--accent)] hover:underline">
-                        Edit story
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="story-grid">
+            {posts.map(post => (
+              <div key={post._id}>
+                <StoryCover post={post} />
+                <div className="story-actions">
+                  <span className="mr-auto">{post.likes?.length || 0} likes · {post.comments?.length || 0} responses</span>
+                  <Link to={`/edit/${post._id}`}>Edit story</Link>
+                </div>
+              </div>
+            ))}
           </div>
         )
       ) : bookmarkedPosts.length === 0 ? (
@@ -384,29 +360,8 @@ export default function Profile() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {bookmarkedPosts.map((p) => (
-            <article key={p._id} className="editorial-card rounded-2xl p-5 flex flex-col justify-between group">
-              <div>
-                <p className="text-[11px] text-[var(--ink-muted)] mb-1">
-                  By {p.author?.name || "Writer"}
-                </p>
-                <Link to={`/post/${p._id}`} className="block mb-2">
-                  <h3 className="font-serif font-bold text-lg text-[var(--ink)] group-hover:text-[var(--accent)] transition">
-                    {p.title}
-                  </h3>
-                </Link>
-                <p className="text-xs text-[var(--ink-secondary)] line-clamp-2 leading-relaxed mb-4">
-                  {p.content}
-                </p>
-              </div>
-              <div className="flex items-center justify-between border-t border-[var(--line)] pt-3 mt-auto">
-                <Link to={`/post/${p._id}`} className="text-xs font-semibold text-[var(--accent)] hover:underline">
-                  Read story →
-                </Link>
-              </div>
-            </article>
-          ))}
+        <div className="story-grid">
+          {bookmarkedPosts.map(post => <StoryCover key={post._id} post={post} />)}
         </div>
       )}
 

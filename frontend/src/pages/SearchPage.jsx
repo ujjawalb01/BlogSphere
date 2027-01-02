@@ -7,6 +7,7 @@ import {
   BiTimeFive,
   BiArrowBack
 } from "react-icons/bi";
+import { LoadError } from "../components/Feed";
 import API from "../api";
 import Spinner from "../components/Spinner";
 
@@ -20,28 +21,34 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("all"); // 'all' | 'stories' | 'people'
 
+  const [failure, setFailure] = useState("");
+  const [revision, setRevision] = useState(0);
+
   useEffect(() => {
     setSearchTerm(q);
-    if (!q.trim()) {
-      setUsers([]);
-      setPosts([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
-    Promise.all([
-      API.get(`/user/search?q=${encodeURIComponent(q)}`).catch(() => ({ data: [] })),
-      API.get(`/posts/search?q=${encodeURIComponent(q)}`).catch(() => ({ data: [] })),
-    ])
-      .then(([uRes, pRes]) => {
-        setUsers(uRes.data || []);
-        setPosts(pRes.data || []);
-      })
-      .catch((err) => console.error("Search error:", err))
-      .finally(() => setLoading(false));
-  }, [q]);
+    setFailure("");
+    setPosts([]);
+    setUsers([]);
+    setActiveTab("all");
+    setLoading(Boolean(q.trim()));
+    if (!q.trim()) return;
+    const controller = new AbortController();
+    const options = { params: { q }, signal: controller.signal, timeout: 25000 };
+    Promise.allSettled([API.get("/user/search", options), API.get("/posts/search", options)])
+      .then(([people, stories]) => {
+        if (controller.signal.aborted) return;
+        const foundUsers = people.value?.data;
+        const foundPosts = stories.value?.data;
+        const failed = [];
+        if (Array.isArray(foundUsers)) setUsers(foundUsers);
+        else failed.push("members");
+        if (Array.isArray(foundPosts)) setPosts(foundPosts);
+        else failed.push("stories");
+        setFailure(failed.join(" or "));
+        setLoading(false);
+      });
+    return () => controller.abort();
+  }, [q, revision]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -62,7 +69,7 @@ export default function SearchPage() {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search stories, members, and topics..."
+              placeholder="Search stories and writers"
               className="w-full rounded-full border border-[var(--line-strong)] bg-[var(--surface)] py-3.5 pl-12 pr-4 sm:pr-28 text-base text-[var(--ink)] placeholder-[var(--ink-muted)] outline-none focus:border-[var(--accent)] shadow-sm transition"
             />
             <button
@@ -90,14 +97,14 @@ export default function SearchPage() {
             Search BlogSphere
           </h2>
           <p className="text-xs text-[var(--ink-secondary)] max-w-sm mx-auto">
-            Discover creative members, thoughtful essays, or search for topics of your interest.
+            Search by story title, topic or writer.
           </p>
         </div>
       ) : (
         <>
           {/* Header & Tabs */}
           <div className="border-b border-[var(--line)] pb-4 mb-6">
-            <span className="editorial-eyebrow mb-1 block">Search Query</span>
+
             <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--ink)]">
               Results for <span className="italic text-[var(--accent)]">"{q}"</span>
             </h1>
@@ -147,7 +154,7 @@ export default function SearchPage() {
           ) : (
             <div className="space-y-8">
               
-              {/* USERS / PEOPLE SECTION */}
+              {failure && <LoadError item={failure} retry={() => setRevision(n => n + 1)} />}
               {(activeTab === "all" || activeTab === "people") && users.length > 0 && (
                 <div>
                   <h3 className="font-serif font-bold text-lg text-[var(--ink)] mb-4 flex items-center gap-2">
@@ -190,18 +197,13 @@ export default function SearchPage() {
               )}
 
               {/* STORIES / POSTS SECTION */}
-              {(activeTab === "all" || activeTab === "stories") && (
+              {activeTab !== "people" && posts.length > 0 && (
                 <div>
                   <h3 className="font-serif font-bold text-lg text-[var(--ink)] mb-4 flex items-center gap-2">
                     <BiBookOpen className="text-[var(--accent)]" />
                     <span>Stories</span>
                   </h3>
 
-                  {posts.length === 0 ? (
-                    <p className="text-xs text-[var(--ink-muted)] italic py-4">
-                      No stories matched your search.
-                    </p>
-                  ) : (
                     <div className="space-y-4">
                       {posts.map((post) => {
                         const readingTime = Math.max(
@@ -246,11 +248,10 @@ export default function SearchPage() {
                         );
                       })}
                     </div>
-                  )}
                 </div>
               )}
 
-              {users.length === 0 && posts.length === 0 && (
+              {!failure && (activeTab === "people" ? !users.length : activeTab === "stories" ? !posts.length : !users.length && !posts.length) && (
                 <div className="editorial-card rounded-3xl p-12 text-center">
                   <p className="font-serif font-bold text-xl text-[var(--ink)] mb-1">
                     No results found for "{q}"

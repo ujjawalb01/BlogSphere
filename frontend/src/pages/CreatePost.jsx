@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   BiImageAdd,
@@ -17,18 +17,12 @@ export default function CreatePost() {
   const [uploading, setUploading] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      alert("Please sign in to write a story");
-      navigate("/login");
-    }
-  }, [navigate]);
+  const [error, setError] = useState("");
 
   const handleFileChange = (e) => {
     const selected = Array.from(e.target.files || []);
     if (selected.length + files.length > 10) {
-      alert("A maximum of 10 media files can be attached per story.");
+      setError("A maximum of 10 media files can be attached per story.");
       return;
     }
 
@@ -61,10 +55,11 @@ export default function CreatePost() {
   const submit = async (e) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) {
-      alert("Please provide both a title and content for your story.");
+      setError("Please provide both a title and content for your story.");
       return;
     }
 
+    setError("");
     setUploading(true);
     try {
       const uploadedMedia = await uploadFiles();
@@ -77,7 +72,7 @@ export default function CreatePost() {
       navigate("/");
     } catch (err) {
       console.error("Story publish failed:", err);
-      alert(err.response?.data?.message || "Failed to publish story.");
+      setError(err.response?.data?.message || "Failed to publish story.");
     } finally {
       setUploading(false);
     }
@@ -110,15 +105,16 @@ export default function CreatePost() {
       {/* Writing Studio Container */}
       <div className="editorial-card rounded-3xl p-6 sm:p-10 shadow-card">
         <div className="mb-8">
-          <span className="editorial-eyebrow mb-1.5 block">Publishing Studio</span>
+
           <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--ink)]">
-            Write a Story
+            Write a story
           </h1>
           <p className="text-xs text-[var(--ink-secondary)] mt-1">
-            Express ideas clearly. Add imagery to give readers visual depth.
+            Add a title and text. Photos and videos are optional.
           </p>
         </div>
 
+        {error && <p role="alert" className="mb-4">{error}</p>}
         <form onSubmit={submit} className="space-y-6">
           
           {/* TITLE INPUT */}

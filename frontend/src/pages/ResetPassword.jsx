@@ -38,7 +38,7 @@ export default function ResetPassword() {
   return (
     <div className="flex min-h-[70vh] items-center justify-center p-4 page-fade-in">
       <div className="editorial-card w-full max-w-md p-6 sm:p-10 rounded-3xl shadow-card">
-        
+
         <div className="mb-6 text-center">
           <span className="editorial-eyebrow mb-1.5 block">Security</span>
           <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--ink)] mb-2">
@@ -63,10 +63,10 @@ export default function ResetPassword() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="new-password" className="block text-xs text-[var(--ink-secondary)] mb-1.5">
               New Password
             </label>
-            <input
+            <input id="new-password" autoComplete="new-password"
               type="password"
               required
               placeholder="Enter new password"
@@ -77,10 +77,10 @@ export default function ResetPassword() {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="confirm-password" className="block text-xs text-[var(--ink-secondary)] mb-1.5">
               Confirm New Password
             </label>
-            <input
+            <input id="confirm-password" autoComplete="new-password"
               type="password"
               required
               placeholder="Confirm new password"

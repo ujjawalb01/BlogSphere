@@ -72,7 +72,7 @@ const getAllPosts = async (req, res) => {
     const posts = await Post.find(query)
       .populate(
         "author",
-        "name avatar"
+        "name username avatar"
       )
       .populate(
         "comments.user",
@@ -103,7 +103,7 @@ const getPost = async (req, res) => {
     )
       .populate(
         "author",
-        "name avatar"
+        "name username avatar"
       )
       .populate(
         "comments.user",

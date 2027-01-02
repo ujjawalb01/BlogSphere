@@ -48,7 +48,7 @@ BlogSphere is a full-featured, Instagram-like social media platform built with t
 ## ⚙️ Installation & Setup
 
 ### Prerequisites
--   Node.js (v14+)
+-   Node.js 22
 -   MongoDB (Local or Atlas URI)
 
 ### 1. Clone the Repository
@@ -71,9 +71,16 @@ MONGODB_URI=your_mongodb_connection_string_here
 JWT_SECRET=replace_with_a_long_secret
 CLIENT_URL=http://localhost:5173
 OTP_SECRET=your_long_random_otp_secret
-BREVO_API_KEY=your_brevo_api_key
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=your_smtp_username
+SMTP_PASS=your_smtp_password
 SENDER_EMAIL=your_verified_sender_email
 ```
+
+Registration, resends and password resets use Nodemailer. Set the SMTP values in the backend environment only. Use the provider's authorized sender address for `SENDER_EMAIL`. Port 587 uses STARTTLS and 465 uses implicit TLS. For Gmail, use `smtp.gmail.com`, your full address and an app password. Use a host that allows outbound SMTP. [Render free web services restrict SMTP](https://render.com/docs/outbound-connections).
+
+Run `npm run smtp:verify` from the backend to test the connection and credentials without sending a message. Run `npm test` for offline mail tests.
 
 Start the server:
 ```bash
@@ -91,6 +98,8 @@ Create a `.env` file in the `frontend` directory (optional if using defaults):
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
+
+For deployment, set `VITE_API_URL` to the public API base ending in `/api` and rebuild. Set backend `CLIENT_URL` to the exact frontend origin without a trailing slash. An empty public feed displays built-in writing guides. These never add records to MongoDB.
 
 Start the client:
 ```bash

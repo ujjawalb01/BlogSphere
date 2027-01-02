@@ -95,18 +95,18 @@ export default function ForgotPassword() {
         {!otpStep ? (
           <form onSubmit={requestCode} className="space-y-4">
             <div>
-              <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">Email Address</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="editorial-input" />
+              <label htmlFor="email" className="block text-xs text-[var(--ink-secondary)] mb-1.5">Email address</label>
+              <input id="email" autoComplete="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="editorial-input" />
             </div>
             <button type="submit" disabled={loading} className="btn-primary-editorial w-full py-3 text-sm disabled:opacity-50">
-              {loading ? <span>Sending Code...</span> : <span className="flex items-center gap-1.5"><BiMailSend size={18} /> Send Verification Code</span>}
+              {loading ? <span>Sending Code...</span> : <span className="flex items-center gap-1.5"><BiMailSend size={18} /> Send Verification code</span>}
             </button>
           </form>
         ) : (
           <form onSubmit={verifyCode} className="space-y-4">
             <div>
-              <label className="block text-xs font-mono text-[var(--ink-muted)] uppercase tracking-wider mb-1.5">Verification Code</label>
-              <input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" className="editorial-input" />
+              <label htmlFor="one-time-code" className="block text-xs text-[var(--ink-secondary)] mb-1.5">Verification code</label>
+              <input id="one-time-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" className="editorial-input" />
             </div>
             <button type="submit" disabled={loading || otp.length !== 6} className="btn-primary-editorial w-full py-3 text-sm disabled:opacity-50">
               {loading ? "Verifying..." : "Verify Code"}
