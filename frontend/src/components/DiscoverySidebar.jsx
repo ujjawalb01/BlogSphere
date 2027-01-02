@@ -1,3 +1,4 @@
+import BookIllustration from "./BookIllustration";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { BiRefresh } from "react-icons/bi";
@@ -56,6 +57,7 @@ export default function DiscoverySidebar() {
         </div>
         <p aria-live="polite">{prompts[index]}</p>
         <span>{index + 1} / {prompts.length}</span>
+        <BookIllustration />
       </section>
       <div className="footer-links">
         <Link to="/search">Search</Link><Link to="/bookmarks">Bookmarks</Link>

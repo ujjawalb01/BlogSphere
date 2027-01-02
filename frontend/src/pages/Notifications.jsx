@@ -1,3 +1,4 @@
+import GlassBar from "../components/GlassBar";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -90,7 +91,7 @@ export default function Notifications() {
         </p>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-2 mt-5 overflow-x-auto no-scrollbar">
+        <GlassBar className="result-tabs" label="Filter notifications">
           {[
             { label: "All Activity", value: "all" },
             { label: "Likes", value: "likes" },
@@ -101,16 +102,12 @@ export default function Notifications() {
               key={tab.value}
               type="button"
               onClick={() => setFilter(tab.value)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-                filter === tab.value
-                  ? "bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)]"
-              }`}
+              aria-pressed={filter === tab.value}
             >
               {tab.label}
             </button>
           ))}
-        </div>
+        </GlassBar>
       </div>
 
       {loading ? (

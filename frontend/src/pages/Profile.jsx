@@ -1,3 +1,4 @@
+import GlassBar from "../components/GlassBar";
 import { guides } from "./Guide";
 import StoryCover, { Letterpress } from "../components/StoryCover";
 import React, { useEffect, useRef, useState } from "react";
@@ -297,34 +298,14 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* TAB NAVIGATION: Published Stories vs Bookmarks */}
-      <div className="flex items-center gap-2 border-b border-[var(--line)] pb-4 mb-6 overflow-x-auto no-scrollbar">
-        <button
-          type="button"
-          onClick={() => setActiveTab("posts")}
-          className={`flex shrink-0 items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition ${
-            activeTab === "posts"
-              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-              : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)]"
-          }`}
-        >
-          <BiGridAlt size={16} />
-          <span>Published Stories ({posts.length})</span>
+      <GlassBar className="profile-tabs" label="Profile stories">
+        <button type="button" aria-pressed={activeTab === "posts"} onClick={() => setActiveTab("posts")}>
+          <BiGridAlt size={16} aria-hidden="true" /> Published ({posts.length})
         </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("bookmarks")}
-          className={`flex shrink-0 items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition ${
-            activeTab === "bookmarks"
-              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-              : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)]"
-          }`}
-        >
-          <BiBookmark size={16} />
-          <span>Saved Bookmarks ({bookmarkedPosts.length})</span>
+        <button type="button" aria-pressed={activeTab === "bookmarks"} onClick={() => setActiveTab("bookmarks")}>
+          <BiBookmark size={16} aria-hidden="true" /> Saved ({bookmarkedPosts.length})
         </button>
-      </div>
+      </GlassBar>
 
       {/* CONTENT GRID */}
       {loading ? (

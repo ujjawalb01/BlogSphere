@@ -79,13 +79,13 @@ export function Letterpress({ title }) {
   );
 }
 
-export default function StoryCover({ post, feature = false, showDate = false, children }) {
+export default function StoryCover({ post, coverRef, feature = false, showDate = false, children }) {
   const url = coverUrl(post);
   const [failed, setFailed] = useState(null);
   const photo = url && failed !== url;
   const Heading = feature ? "h1" : "h2";
   return (
-    <article className={`story-cover ${feature ? "feature" : "tile"} ${photo ? "with-photo" : "type-cover"}`}>
+    <article ref={coverRef} className={`story-cover ${feature ? "feature" : "tile"} ${photo ? "with-photo" : "type-cover"}`}>
       <Link to={storyPath(post)} className="cover-link" aria-label={`Read ${post.title}`}>
         {photo ? (
           <StoryImage className="cover-photo" key={url} post={post} url={url} variant={feature ? "feature" : "tile"}

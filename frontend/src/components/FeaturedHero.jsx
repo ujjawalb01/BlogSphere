@@ -1,59 +1,28 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { BiChevronLeft, BiChevronRight } from "react-icons/bi";
 import { Link } from "react-router-dom";
 import StoryCover, { StoryRow } from "./StoryCover";
+import useGlassLight from "./useGlassLight";
 import PostCard from "./PostCard";
 
-export default function FeaturedHero({ posts, actions, filters }) {
-  const section = useRef(null);
+export default function FeaturedHero({ posts, actions, filters, feed }) {
+  const cover = useRef(null);
 
-  useEffect(() => {
-    const cover = section.current.querySelector(".feature");
-    const motion = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-    let frame;
-    function reset() {
-      cancelAnimationFrame(frame);
-      cover.style.removeProperty("--pan-x");
-      cover.style.removeProperty("--pan-y");
-      cover.style.removeProperty("--reflection");
-    }
-    function follow(event) {
-      if (!motion.matches || event.pointerType !== "mouse") return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = cover.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width;
-        const y = (event.clientY - rect.top) / rect.height;
-        cover.style.setProperty("--pan-x", (0.5 - x) * 14 + "px");
-        cover.style.setProperty("--pan-y", (0.5 - y) * 8 + "px");
-        cover.style.setProperty("--reflection", x * 100 + "%");
-      });
-    }
-    cover.addEventListener("pointermove", follow);
-    cover.addEventListener("pointerleave", reset);
-    cover.addEventListener("pointercancel", reset);
-    motion.addEventListener("change", reset);
-    return () => {
-      reset();
-      cover.removeEventListener("pointermove", follow);
-      cover.removeEventListener("pointerleave", reset);
-      cover.removeEventListener("pointercancel", reset);
-      motion.removeEventListener("change", reset);
-    };
-  }, []);
+  useGlassLight(cover, true);
 
-  const [selectedId, setSelectedId] = useState(null);
+  const [selection, setSelection] = useState(null);
+  const selectedId = selection?.feed === feed ? selection?.id : null;
   const index = Math.max(0, posts.findIndex(post => post._id === selectedId));
   const lead = posts[index];
   const rest = posts.filter(post => post !== lead);
   function move(delta) {
-    setSelectedId(posts[(index + delta + posts.length) % posts.length]._id);
+    setSelection({ feed, id: posts[(index + delta + posts.length) % posts.length]._id });
   }
 
   return (
     <>
-      <section ref={section} aria-label="Featured stories">
-        <StoryCover post={lead} feature showDate>
+      <section aria-label="Featured stories">
+        <StoryCover coverRef={cover} post={lead} feature showDate>
           {posts.length > 1 && (
             <div className="glass cover-stepper">
               <button aria-label="Previous story" onClick={() => move(-1)}><BiChevronLeft size={22} /></button>

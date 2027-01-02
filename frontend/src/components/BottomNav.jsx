@@ -1,3 +1,4 @@
+import GlassBar from "./GlassBar";
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { BiHomeAlt, BiCompass, BiEdit, BiMessageRoundedDots, BiUser, BiBookmark } from "react-icons/bi";
@@ -12,12 +13,12 @@ export default function BottomNav() {
     signedIn ? ["/profile", "Profile", BiUser] : ["/login", "Sign in", BiUser],
   ];
   return (
-    <nav className="mobile-dock glass" aria-label="Mobile">
+    <GlassBar navigation className="mobile-dock" label="Mobile">
       {items.map(([to, name, Icon]) => (
         <NavLink to={to} key={to} aria-label={name}>
-          <Icon size={21} />{name}
+          <Icon aria-hidden="true" size={21} />{name}
         </NavLink>
       ))}
-    </nav>
+    </GlassBar>
   );
 }

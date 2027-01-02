@@ -1,3 +1,4 @@
+import GlassBar from "../components/GlassBar";
 import React, { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
@@ -109,44 +110,18 @@ export default function SearchPage() {
               Results for <span className="italic text-[var(--accent)]">"{q}"</span>
             </h1>
 
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-2 mt-4 overflow-x-auto no-scrollbar">
-              <button
-                type="button"
-                onClick={() => setActiveTab("all")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-                  activeTab === "all"
-                    ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)]"
-                }`}
-              >
-                All ({posts.length + users.length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("stories")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-                  activeTab === "stories"
-                    ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)]"
-                }`}
-              >
-                Stories ({posts.length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("people")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-                  activeTab === "people"
-                    ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)]"
-                }`}
-              >
-                Members ({users.length})
-              </button>
-            </div>
+            <GlassBar className="result-tabs" label="Search results">
+              {[
+                ["all", "All", posts.length + users.length],
+                ["stories", "Stories", posts.length],
+                ["people", "Members", users.length],
+              ].map(([value, label, count]) => (
+                <button key={value} type="button" aria-pressed={activeTab === value}
+                  onClick={() => setActiveTab(value)}>
+                  {label} ({count})
+                </button>
+              ))}
+            </GlassBar>
           </div>
 
           {loading ? (

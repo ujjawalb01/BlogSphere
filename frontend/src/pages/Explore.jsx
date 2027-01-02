@@ -1,3 +1,4 @@
+import GlassBar from "../components/GlassBar";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import Spinner from "../components/Spinner";
@@ -19,14 +20,14 @@ export default function Explore() {
     <>
       <h1 className="section-title">{posts.length ? "Explore" : "Writing guides"}</h1>
       {posts.length > 0 && (
-        <div className="feed-tabs glass topics" role="group" aria-label="Filter by topic">
+        <GlassBar className="topics" label="Filter by topic">
           {["", ...topics.filter(Boolean)].map(label => (
             <button key={label} aria-pressed={topic === label}
               onClick={() => setParams(label ? { topic: label } : {})}>
               {label || "All topics"}
             </button>
           ))}
-        </div>
+        </GlassBar>
       )}
       {!stories.length ? (
         <div className="notice glass">No stories match this topic.

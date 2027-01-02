@@ -1,3 +1,4 @@
+import GlassBar from "../components/GlassBar";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
@@ -53,12 +54,12 @@ export default function Home() {
     : active === "Trending" ? [...posts].sort((a, b) => score(b) - score(a)) : posts;
 
   const filters = (
-    <div className="shelf-tabs" role="group" aria-label="Choose feed">
+    <GlassBar className="shelf-tabs" label="Choose feed">
       {["Latest stories", "Following", "Trending"].map(label => (
         <button key={label} aria-pressed={active === label}
           onClick={() => setActive(label)}>{label}</button>
       ))}
-    </div>
+    </GlassBar>
   );
 
   if (status === "loading") return <Spinner />;
@@ -74,7 +75,7 @@ export default function Home() {
     <>
       {error && <p className="notice glass" role="alert">{error}</p>}
       {visible.length ? (
-        <FeaturedHero key={active} posts={visible} filters={filters} actions={{
+        <FeaturedHero feed={active} posts={visible} filters={filters} actions={{
           currentUser: user, onLike: handleLike, onDelete: handleDelete,
           onAddComment: handleComment, onFollow: toggleFollow
         }} />

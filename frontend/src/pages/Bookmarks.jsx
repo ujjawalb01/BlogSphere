@@ -1,6 +1,7 @@
+import BookIllustration from "../components/BookIllustration";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { BiBookmark, BiCompass } from "react-icons/bi";
+import { BiCompass } from "react-icons/bi";
 import { LoadError } from "../components/Feed";
 import StoryCover from "../components/StoryCover";
 import { guides } from "./Guide";
@@ -59,16 +60,16 @@ export default function Bookmarks() {
       </div>
 
       {!bookmarkKey ? (
-        <div className="notice glass">Sign in to save stories on this device.
+        <div className="notice glass saved-notice">
+          <BookIllustration />
+          <p>Sign in to save stories on this device.</p>
           <Link to="/login" className="btn-primary-editorial">Sign in</Link>
         </div>
       ) : error ? <LoadError retry={loadBookmarks} item="bookmarks" /> : loading ? (
         <Spinner />
       ) : bookmarkedPosts.length === 0 ? (
         <div className="editorial-card rounded-3xl p-12 sm:p-16 text-center my-6">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--surface-raised)] border border-[var(--line-strong)] text-2xl text-[var(--accent)] mb-4">
-            <BiBookmark size={26} />
-          </div>
+          <BookIllustration />
           <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--ink)] mb-2">
             Your reading list is empty
           </h3>
