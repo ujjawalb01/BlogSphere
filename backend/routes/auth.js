@@ -3,7 +3,6 @@ import express from "express";
 
 import {
   register,
-  verifyEmail,
   resendOTP,
   login,
   forgotPassword,
@@ -14,16 +13,15 @@ import {
 
 const router = express.Router();
 
-// Registration and email verification
+// Registration
 router.post("/register", register);
-router.post("/verify-email", verifyEmail);
-router.post("/resend-otp", resendOTP);
 
 // Login and logout
 router.post("/login", login);
 router.post("/logout", logout);
 
-// Forgot password and OTP verification
+// Password recovery
+router.post("/resend-otp", resendOTP);
 router.post("/forgot-password", forgotPassword);
 router.post("/verify-reset-otp", verifyResetOTP);
 router.post("/reset-password", resetPassword);

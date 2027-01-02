@@ -78,7 +78,7 @@ SMTP_PASS=your_smtp_password
 SENDER_EMAIL=your_verified_sender_email
 ```
 
-Registration, resends and password resets use Nodemailer. Set the SMTP values in the backend environment only. Use the provider's authorized sender address for `SENDER_EMAIL`. Port 587 uses STARTTLS and 465 uses implicit TLS. For Gmail, use `smtp.gmail.com`, your full address and an app password. Use a host that allows outbound SMTP. [Render free web services restrict SMTP](https://render.com/docs/outbound-connections).
+Signup creates a profile and signs the user in immediately. Email ownership is unverified. Only password recovery uses Nodemailer. Set the SMTP values in the backend environment only. Use the provider's authorized sender address for `SENDER_EMAIL`. Port 587 uses STARTTLS and 465 uses implicit TLS. For Gmail, use `smtp.gmail.com`, your full address and an app password. Use a host that allows outbound SMTP. [Render free web services restrict SMTP](https://render.com/docs/outbound-connections).
 
 Run `npm run smtp:verify` from the backend to test the connection and credentials without sending a message. Run `npm test` for offline mail tests.
 

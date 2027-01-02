@@ -223,8 +223,11 @@ const updateAccount = async (req, res) => {
       updates.username = username;
     }
 
-    if (email !== undefined) {
-      updates.email = email;
+    if (email !== undefined && email !== req.user.email) {
+      if (typeof email !== "string" || !email.trim()) {
+        return res.status(400).json({ message: "Email is required." });
+      }
+      updates.email = email.trim().toLowerCase();
     }
 
     if (avatar !== undefined) {
