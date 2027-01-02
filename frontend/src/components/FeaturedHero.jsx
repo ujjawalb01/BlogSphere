@@ -1,10 +1,47 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BiChevronLeft, BiChevronRight } from "react-icons/bi";
 import { Link } from "react-router-dom";
 import StoryCover, { StoryRow } from "./StoryCover";
 import PostCard from "./PostCard";
 
 export default function FeaturedHero({ posts, actions, filters }) {
+  const section = useRef(null);
+
+  useEffect(() => {
+    const cover = section.current.querySelector(".feature");
+    const motion = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    let frame;
+    function reset() {
+      cancelAnimationFrame(frame);
+      cover.style.removeProperty("--pan-x");
+      cover.style.removeProperty("--pan-y");
+      cover.style.removeProperty("--reflection");
+    }
+    function follow(event) {
+      if (!motion.matches || event.pointerType !== "mouse") return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = cover.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        cover.style.setProperty("--pan-x", (0.5 - x) * 14 + "px");
+        cover.style.setProperty("--pan-y", (0.5 - y) * 8 + "px");
+        cover.style.setProperty("--reflection", x * 100 + "%");
+      });
+    }
+    cover.addEventListener("pointermove", follow);
+    cover.addEventListener("pointerleave", reset);
+    cover.addEventListener("pointercancel", reset);
+    motion.addEventListener("change", reset);
+    return () => {
+      reset();
+      cover.removeEventListener("pointermove", follow);
+      cover.removeEventListener("pointerleave", reset);
+      cover.removeEventListener("pointercancel", reset);
+      motion.removeEventListener("change", reset);
+    };
+  }, []);
+
   const [selectedId, setSelectedId] = useState(null);
   const index = Math.max(0, posts.findIndex(post => post._id === selectedId));
   const lead = posts[index];
@@ -15,7 +52,7 @@ export default function FeaturedHero({ posts, actions, filters }) {
 
   return (
     <>
-      <section aria-label="Featured stories">
+      <section ref={section} aria-label="Featured stories">
         <StoryCover post={lead} feature showDate>
           {posts.length > 1 && (
             <div className="glass cover-stepper">

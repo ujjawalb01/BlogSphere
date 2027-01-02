@@ -336,7 +336,7 @@ h1,h2,h3,h4 { font: 400 1em/1.1 var(--display); }
 
 .inner-page.messages { margin-block: 16px; }
 .guide-reader { max-width: 736px; padding: clamp(20px, 4vw, 48px); }
-.guide-image { width: 100%; aspect-ratio: 2.4; object-fit: cover; margin: 24px 0; border-radius: 16px; }
+.guide-image { width: 100%; height: auto; aspect-ratio: 2.4; object-fit: cover; margin: 24px 0; border-radius: 16px; }
 .guide-reader h1, .write-gate h1 { font-size: clamp(36px, 5vw, 56px); letter-spacing: -.035em; margin: 32px 0 20px; }
 .guide-reader p { font: 400 22px/1.6 Newsreader, Georgia, serif; margin-bottom: 20px; }
 .guide-reader a { color: var(--accent); }
@@ -363,6 +363,13 @@ h1,h2,h3,h4 { font: 400 1em/1.1 var(--display); }
 .cover-photo, .row-picture img { width: 100%; height: 100%; object-fit: cover; }
 .feature { height: clamp(380px, 36vw, 476px); }
 .feature .cover-photo { object-position: 50% 55%; }
+.cover-photo[data-guide="first-line"] { object-position: 76% 55%; }
+.cover-photo[data-guide="field-notes"] { object-position: 48% 70%; }
+.cover-photo[data-guide="last-edit"] { object-position: 45% 30%; }
+.cover-link:focus-visible::after {
+  content: ""; position: absolute; inset: 4px; pointer-events: none;
+  border: 2px solid white; box-shadow: 0 0 0 2px black; border-radius: 22px;
+}
 .cover-label, .cover-save, .cover-stepper {
   position: absolute; display: flex; align-items: center; border-radius: 48px;
 }
@@ -453,7 +460,37 @@ h1,h2,h3,h4 { font: 400 1em/1.1 var(--display); }
 .byline { max-width: 38%; margin-right: auto; }
 .byline:hover, .story-actions button:hover, .shelf-tabs button:hover { color: var(--ink); }
 .row-link:hover h3, .shelf-heading a:hover, .byline:hover { text-decoration: underline; text-underline-offset: 4px; }
-.story-cover:hover .cover-caption { border-color: var(--edge); }
+.cover-link:is(:hover, :focus-visible) .cover-caption { border-color: var(--edge); }
+
+/* Keep the type and hit targets still. Only the artwork tracks the pointer. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .feature .cover-photo, .feature .letterpress span {
+    transition: transform 460ms cubic-bezier(.2,.65,.25,1);
+  }
+  .feature:hover .cover-photo {
+    transform: translate3d(var(--pan-x,0px), var(--pan-y,0px), 0) scale(1.055);
+  }
+  .feature:hover .letterpress span {
+    transform: translate3d(var(--pan-x,0px), var(--pan-y,0px), 0);
+  }
+  .feature .cover-caption::before {
+    content: ""; position: absolute; pointer-events: none;
+    top: -1px; left: clamp(60px, var(--reflection,50%), 100% - 60px);
+    width: 108px; height: 1px; transform: translateX(-50%);
+    background: linear-gradient(90deg,transparent,white,transparent);
+    opacity: 0; transition: left 360ms ease-out, opacity 220ms ease;
+  }
+  .feature:hover .cover-caption::before { opacity: .85; }
+  .cover-caption { transition: border-color 220ms ease; }
+  .cover-caption svg { transition: transform 240ms ease; }
+  .cover-link:hover .cover-caption svg { transform: translate(2px,-2px) rotate(-45deg); }
+  .row-picture img, .tile .cover-photo, .row-picture .letterpress span {
+    transition: transform 420ms cubic-bezier(.2,.65,.25,1);
+  }
+  .row-link:hover .row-picture :is(img,span), .tile .cover-link:hover .cover-photo {
+    transform: scale(1.045);
+  }
+}
 .write-gate p { margin-bottom: 24px; color: var(--ink-secondary); }
 .story-body p:first-child::first-letter { float: left; font: 400 3.1em/.9 var(--display); padding-right: 10px; }
 .story-body { white-space: pre-wrap; }

@@ -1,10 +1,12 @@
 import React from "react";
+import StoryImage from "../components/StoryImage";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 
 export const guides = [
   {
     slug: "first-line",
+    imageAlt: "Passenger ferries cross the Bosphorus beneath the Istanbul skyline at dusk.",
     title: "A first line worth following",
     description: "Try three openings for the same scene and see what each one asks of your reader.",
     paragraphs: [
@@ -17,6 +19,7 @@ export const guides = [
   },
   {
     slug: "field-notes",
+    imageAlt: "A writer holds a pen over a lined notebook resting on their lap.",
     title: "Keep a notebook of small sounds",
     description: "A five-minute listening exercise for writing about place.",
     paragraphs: [
@@ -28,6 +31,7 @@ export const guides = [
   },
   {
     slug: "last-edit",
+    imageAlt: "A narrow band of light falls across an open book.",
     title: "The last edit is a read aloud",
     description: "Find the spots where your sentences run out of breath.",
     paragraphs: [
@@ -53,7 +57,7 @@ export default function Guide() {
     <article className="guide-reader glass">
       <Link to="/">← Home</Link>
       <h1>{guide.title}</h1>
-      <img className="guide-image" src={guide.media[0].url} alt="" />
+      <StoryImage className="guide-image" post={guide} variant="reader" url={guide.media[0].url} />
       {guide.paragraphs.map(text => <p key={text}>{text}</p>)}
       <Link to="/explore">Explore more →</Link>
     </article>

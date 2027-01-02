@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import StoryImage from "./StoryImage";
 import { Link, useNavigate } from "react-router-dom";
 import { BiBookmark, BiSolidBookmark, BiBookOpen, BiRightArrowAlt } from "react-icons/bi";
 
@@ -87,7 +88,7 @@ export default function StoryCover({ post, feature = false, showDate = false, ch
     <article className={`story-cover ${feature ? "feature" : "tile"} ${photo ? "with-photo" : "type-cover"}`}>
       <Link to={storyPath(post)} className="cover-link" aria-label={`Read ${post.title}`}>
         {photo ? (
-          <img className="cover-photo" alt="" src={url} loading={feature ? "eager" : "lazy"}
+          <StoryImage className="cover-photo" key={url} post={post} url={url} variant={feature ? "feature" : "tile"}
             onError={() => setFailed(url)} />
         ) : <Letterpress title={post.title} />}
         <div className="glass cover-caption">
@@ -116,7 +117,7 @@ export function StoryRow({ post, children }) {
       <div className="row-summary">
         <Link to={storyPath(post)} className="row-link">
           <div className="row-picture">
-            {url && !failed ? <img loading="lazy" alt="" src={url} onError={() => setFailed(true)} />
+            {url && !failed ? <StoryImage variant="thumb" post={post} url={url} onError={() => setFailed(true)} />
               : <Letterpress title={post.title} />}
           </div>
           <div>
